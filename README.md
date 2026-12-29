@@ -1,0 +1,82 @@
+# aws-s3-sync-move
+
+Envia `/data` para o S3 (ou MinIO) em horário agendado e, se você pedir, **apaga do disco os arquivos de
+backup que foram enviados**.
+
+Substitui a `futurevision/aws-s3-sync` usando as mesmas variáveis. Sem `DELETE_AFTER_UPLOAD=true`, ela só
+copia, como a original.
+
+```
+ghcr.io/marcelofmatos/aws-s3-sync-move:latest
+```
+
+## Arquitetura
+
+```mermaid
+flowchart LR
+    app["Aplicação<br/>gera os dumps"] -->|grava| vol[("Volume de backups")]
+    vol -->|"montado em /data"| img["aws-s3-sync-move<br/>crond + AWS CLI"]
+    img -->|HTTPS| s3(["Bucket S3 ou MinIO"])
+```
+
+## Fluxo
+
+```mermaid
+flowchart TD
+    cron["cron (CRON_SCHEDULE) ou comando now"] --> modo{"DELETE_AFTER_UPLOAD<br/>é true?"}
+    modo -->|não| sync["aws s3 sync<br/>copia tudo, não apaga nada"]
+    modo -->|sim| lista["Lista os arquivos de MOVE_PATTERNS"]
+    lista --> idade{"Modificado há mais de<br/>MIN_AGE_MINUTES?"}
+    idade -->|não| fica["Fica no disco"]
+    idade -->|sim| mv["aws s3 mv"]
+    mv --> ok{"Upload concluído?"}
+    ok -->|sim| apaga["Apaga do disco e remove<br/>a pasta se ficou vazia"]
+    ok -->|não| falhou["Mantém no disco e loga FALHOU,<br/>tenta na próxima execução"]
+```
+
+## Variáveis
+
+| Variável | Padrão | Uso |
+|---|---|---|
+| `BUCKET` | obrigatória | nome do bucket |
+| `KEY`, `SECRET` | vazio | credencial. Sem elas, vale a cadeia padrão do AWS CLI (`AWS_*`, IAM role) |
+| `REGION` | vazio | região do bucket |
+| `BUCKET_PATH` | `/` | prefixo no bucket, começando com `/` |
+| `CRON_SCHEDULE` | `0 1 * * *` | agendamento |
+| `TZ` | UTC | fuso do agendamento |
+| `PARAMS` | vazio | parâmetros extras do `aws s3`, separados por espaço, **sem aspas internas** |
+| `DELETE_AFTER_UPLOAD` | `false` | `true` move os arquivos em vez de copiar |
+| `MOVE_PATTERNS` | dumps do LigeroSmart | padrões relativos a `/data`, separados por espaço |
+| `MIN_AGE_MINUTES` | `60` | idade mínima para mover, evita pegar arquivo em gravação |
+
+O padrão de `MOVE_PATTERNS` é `.gz` e `.bz2` em `fullbackup_*/` e `partialbackup_*/`. No modo mover,
+**só** esses arquivos são enviados. O resto de `/data` é ignorado.
+
+## Uso
+
+Veja o [docker-compose.yml](docker-compose.yml). Para executar uma vez e sair, use o comando `now`.
+
+### Trocar a futurevision/aws-s3-sync numa stack
+
+1. Troque a imagem. Só com isso, o comportamento continua sendo copiar.
+2. Se o serviço monta **só** o volume de backups, tire o `:ro` e defina `DELETE_AFTER_UPLOAD: "true"`.
+3. Se ele monta os dados da aplicação, **mantenha como está** e crie um segundo serviço para o volume de
+   backups. Senão, os dados da aplicação ficam sem backup.
+
+No modo mover, o bucket vira a **única cópia**: teste uma restauração antes de confiar nele.
+
+A original aceita `PARAMS: '--exclude "var/tmp"'`, mas as aspas viram parte do padrão e o filtro nunca casa.
+Aqui é igual: escreva `--exclude var/tmp/*`.
+
+## Testes
+
+```bash
+docker build -t aws-s3-sync-move:test . && sh tests/run.sh
+```
+
+Sobem um S3 simulado e verificam cópia, falha de envio, remoção, checksum e cron.
+
+## Versões
+
+O workflow **Release and build** (Actions → Run workflow) testa, incrementa a versão SemVer, cria a release e
+publica a imagem com as tags `x.y.z`, `x.y`, `x` e `latest`. A versão aparece na primeira linha do log.

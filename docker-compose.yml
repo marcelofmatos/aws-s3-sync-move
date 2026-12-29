@@ -1,0 +1,25 @@
+# Exemplo: envia os dumps de app-backups ao S3 e apaga cada um do disco após o envio.
+services:
+  s3backup:
+    image: ghcr.io/marcelofmatos/aws-s3-sync-move:${IMAGE_TAG:-latest}
+    volumes:
+      # Sem :ro, para poder apagar
+      - app-backups:/data
+    environment:
+      CRON_SCHEDULE: "0 3 * * *"
+      TZ: America/Sao_Paulo
+      KEY: ${S3BACKUP_ACCESS_KEY_ID}
+      SECRET: ${S3BACKUP_SECRET_KEY}
+      REGION: ${S3BACKUP_REGION:-us-east-1}
+      BUCKET: ${S3BACKUP_BUCKET}
+      BUCKET_PATH: /app-backups
+      # MinIO: --endpoint-url https://...
+      PARAMS: ${S3BACKUP_PARAMS:-}
+      DELETE_AFTER_UPLOAD: "true"
+    deploy:
+      replicas: 1
+      restart_policy:
+        condition: on-failure
+
+volumes:
+  app-backups:
