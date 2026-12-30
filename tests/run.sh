@@ -62,11 +62,11 @@ in_data "
     echo a > /data/$PART/Application.tar.gz"
 SUM=$(in_data "md5sum < /data/$FULL/Application.tar.gz")
 
-# --- Padrão: mesmo comportamento da futurevision/aws-s3-sync, só copia
-sync_now
-check "padrão: termina com sucesso" [ "$RC" -eq 0 ]
-check "padrão: copia tudo" s3_has Kernel/Config.pm
-check "padrão: não apaga o dump" exists "$FULL/Application.tar.gz"
+# --- DELETE_AFTER_UPLOAD=false: mesmo comportamento da futurevision/aws-s3-sync, só copia
+sync_now -e DELETE_AFTER_UPLOAD=false
+check "copiar: termina com sucesso" [ "$RC" -eq 0 ]
+check "copiar: envia tudo" s3_has Kernel/Config.pm
+check "copiar: não apaga o dump" exists "$FULL/Application.tar.gz"
 check "versão é a primeira linha do log" [ "$(echo "$OUT" | head -n 1)" = "aws-s3-sync-move dev iniciando" ]
 s3 s3 rm --recursive s3://teste/ >/dev/null
 
@@ -75,8 +75,8 @@ sync_now -e DELETE_AFTER_UPLOAD=true -e BUCKET=inexistente
 check "falha: código de saída diferente de zero" [ "$RC" -ne 0 ]
 check "falha: mantém o dump no disco" exists "$FULL/Application.tar.gz"
 
-# --- Move os dumps
-sync_now -e DELETE_AFTER_UPLOAD=true
+# --- Padrão: move os dumps
+sync_now
 check "move: termina com sucesso" [ "$RC" -eq 0 ]
 check "move: apaga o .gz enviado" missing "$FULL/Application.tar.gz"
 check "move: apaga o .bz2 enviado" missing "$FULL/DatabaseBackup.sql.bz2"

@@ -1,5 +1,5 @@
 #!/bin/sh
-# Copia /data para o S3 ou, com DELETE_AFTER_UPLOAD=true, move os arquivos de MOVE_PATTERNS.
+# Move os arquivos de MOVE_PATTERNS para o S3 ou, com DELETE_AFTER_UPLOAD=false, só copia /data.
 set -u
 DEST="s3://$BUCKET${BUCKET_PATH%/}"
 

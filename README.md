@@ -1,10 +1,10 @@
 # aws-s3-sync-move
 
-Envia `/data` para o S3 (ou MinIO) em horário agendado e, se você pedir, **apaga do disco os arquivos de
-backup que foram enviados**.
+Envia os arquivos de backup de `/data` para o S3 (ou MinIO) em horário agendado e **apaga do disco os que
+foram enviados**.
 
-Substitui a `futurevision/aws-s3-sync` usando as mesmas variáveis. Sem `DELETE_AFTER_UPLOAD=true`, ela só
-copia, como a original.
+Substitui a `futurevision/aws-s3-sync` usando as mesmas variáveis. Para só copiar `/data` inteiro, como a
+original, defina `DELETE_AFTER_UPLOAD=false`.
 
 ```
 ghcr.io/marcelofmatos/aws-s3-sync-move:latest
@@ -45,7 +45,7 @@ flowchart TD
 | `CRON_SCHEDULE` | `0 1 * * *` | agendamento |
 | `TZ` | UTC | fuso do agendamento |
 | `PARAMS` | vazio | parâmetros extras do `aws s3`, separados por espaço, **sem aspas internas** |
-| `DELETE_AFTER_UPLOAD` | `false` | `true` move os arquivos em vez de copiar |
+| `DELETE_AFTER_UPLOAD` | `true` | `true` move os arquivos de `MOVE_PATTERNS`. `false` copia `/data` inteiro e não apaga nada |
 | `MOVE_PATTERNS` | dumps do LigeroSmart | padrões relativos a `/data`, separados por espaço |
 | `MIN_AGE_MINUTES` | `60` | idade mínima para mover, evita pegar arquivo em gravação |
 
@@ -58,10 +58,12 @@ Veja o [docker-compose.yml](docker-compose.yml). Para executar uma vez e sair, u
 
 ### Trocar a futurevision/aws-s3-sync numa stack
 
-1. Troque a imagem. Só com isso, o comportamento continua sendo copiar.
-2. Se o serviço monta **só** o volume de backups, tire o `:ro` e defina `DELETE_AFTER_UPLOAD: "true"`.
-3. Se ele monta os dados da aplicação, **mantenha como está** e crie um segundo serviço para o volume de
-   backups. Senão, os dados da aplicação ficam sem backup.
+- Se o serviço monta **só** o volume de backups: troque a imagem e tire o `:ro` do volume. Com `:ro`, o
+  arquivo é enviado mas não pode ser apagado, e vai de novo a cada execução.
+- Se ele monta os dados da aplicação: defina `DELETE_AFTER_UPLOAD: "false"` ao trocar a imagem e crie um
+  segundo serviço para o volume de backups. **Sem isso, os dados da aplicação deixam de ser enviados.**
+
+Até a versão 1.x, o padrão era `false`.
 
 No modo mover, o bucket vira a **única cópia**: teste uma restauração antes de confiar nele.
 

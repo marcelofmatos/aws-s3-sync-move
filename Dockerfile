@@ -1,4 +1,4 @@
-# Substituta da futurevision/aws-s3-sync, com opção de apagar o arquivo local após o envio.
+# Substituta da futurevision/aws-s3-sync, que apaga os dumps locais após o envio.
 FROM alpine:3
 
 RUN apk add --no-cache aws-cli tzdata
@@ -9,7 +9,7 @@ ENV APP_VERSION=${APP_VERSION} \
     BUCKET_PATH=/ \
     CRON_SCHEDULE="0 1 * * *" \
     PARAMS="" \
-    DELETE_AFTER_UPLOAD=false \
+    DELETE_AFTER_UPLOAD=true \
     MOVE_PATTERNS="fullbackup_*/*.gz fullbackup_*/*.bz2 partialbackup_*/*.gz partialbackup_*/*.bz2" \
     MIN_AGE_MINUTES=60 \
     AWS_REQUEST_CHECKSUM_CALCULATION=when_required \
