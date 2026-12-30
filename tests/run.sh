@@ -50,8 +50,11 @@ done
 
 FULL=fullbackup_2026-01-01_01-00
 PART=partialbackup_2026-01-02_01-00
+MANUAL=2026-01-03_01-00 # pasta criada pelo backup.pl, sem prefixo
 in_data "
-    mkdir -p /data/$FULL/tmp /data/$PART /data/Kernel
+    mkdir -p /data/$FULL/tmp /data/$PART /data/$MANUAL /data/Kernel
+    echo a > /data/$MANUAL/Application.tar.gz
+    echo a > /data/$MANUAL/DatabaseBackup.sql.bz2
     head -c 20000000 /dev/urandom > /data/$FULL/Application.tar.gz
     echo a > /data/$FULL/DatabaseBackup.sql.bz2
     echo a > /data/$FULL/tmp/anexo.gz
@@ -80,6 +83,8 @@ sync_now
 check "move: termina com sucesso" [ "$RC" -eq 0 ]
 check "move: apaga o .gz enviado" missing "$FULL/Application.tar.gz"
 check "move: apaga o .bz2 enviado" missing "$FULL/DatabaseBackup.sql.bz2"
+check "move: apaga os dumps do backup.pl e a pasta" missing "$MANUAL"
+check "move: envia os dumps do backup.pl" s3_has "$MANUAL/DatabaseBackup.sql.bz2"
 check "move: conteúdo íntegro no S3" \
     [ "$(s3 s3 cp "s3://teste/bkp/$FULL/Application.tar.gz" - | md5sum)" = "$SUM" ]
 check "move: não toca em arquivo recente" exists "$PART/Application.tar.gz"

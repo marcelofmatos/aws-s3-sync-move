@@ -49,7 +49,8 @@ flowchart TD
 | `MOVE_PATTERNS` | dumps do LigeroSmart | padrões relativos a `/data`, separados por espaço |
 | `MIN_AGE_MINUTES` | `60` | idade mínima para mover, evita pegar arquivo em gravação |
 
-O padrão de `MOVE_PATTERNS` é `.gz` e `.bz2` em `fullbackup_*/` e `partialbackup_*/`. No modo mover,
+O padrão de `MOVE_PATTERNS` é `.gz` e `.bz2` em `fullbackup_*/`, `partialbackup_*/` e nas pastas
+`AAAA-MM-DD_HH-MM/` criadas pelo `backup.pl`. Definir a variável **substitui** o padrão. No modo mover,
 **só** esses arquivos são enviados. O resto de `/data` é ignorado.
 
 ## Uso
